@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام إدارة المشروعات</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+        }
+        .hidden {
+            display: none;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+        /* Active sidebar link style */
+        .sidebar-link.active {
+            background-color: #e0f2fe;
+            color: #0c4a6e;
+            font-weight: 600;
+            border-right: 4px solid #0369a1;
+        }
+    </style>
+</head>
+<body class="bg-slate-100">
+
+    <div class="flex h-screen">
+        <!-- Sidebar -->
+        <aside class="w-72 bg-white shadow-lg flex flex-col h-full">
+            <div class="px-6 py-4 border-b">
+                <h1 class="text-2xl font-bold text-slate-800">ادارة المشروعات</h1>
+            </div>
+            <nav id="sidebar-nav" class="flex-1 p-4 space-y-2 overflow-y-auto">
+                <!-- Navigation links will be injected here by JavaScript -->
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 overflow-y-auto">
+            <!-- Projects Grid Page -->
+            <div id="projects-grid-page">
+                <div class="container mx-auto p-8">
+                    <h1 class="text-3xl font-bold text-slate-800 mb-6">قائمة المشروعات</h1>
+                    
+                    <!-- Filters -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8 p-4 bg-white rounded-xl shadow">
+                        <div>
+                            <label for="filter-center" class="block text-sm font-medium text-slate-600 mb-1">المركز</label>
+                            <select id="filter-center" class="w-full border-slate-300 rounded-lg shadow-sm focus:ring-sky-500 focus:border-sky-500">
+                                <option value="all">الكل</option>
+                                <option value="الخارجة">الخارجة</option>
+                                <option value="الداخلة">الداخلة</option>
+                                <option value="الفرافرة">الفرافرة</option>
+                                <option value="باريس">باريس</option>
+                                <option value="بلاط">بلاط</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="filter-status" class="block text-sm font-medium text-slate-600 mb-1">حالة المستثمر</label>
+                            <select id="filter-status" class="w-full border-slate-300 rounded-lg shadow-sm focus:ring-sky-500 focus:border-sky-500">
+                                <option value="all">الكل</option>
+                                <option value="منتظم">منتظم</option>
+                                <option value="متخلف جزئيا">متخلف جزئيا</option>
+                                <option value="متخلف كليا">متخلف كليا</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="filter-progress" class="block text-sm font-medium text-slate-600 mb-1">نسبة التنفيذ</label>
+                            <select id="filter-progress" class="w-full border-slate-300 rounded-lg shadow-sm focus:ring-sky-500 focus:border-sky-500">
+                                <option value="all">الكل</option>
+                                <option value="0-25">0% - 25%</option>
+                                <option value="26-50">26% - 50%</option>
+                                <option value="51-75">51% - 75%</option>
+                                <option value="76-100">76% - 100%</option>
+                            </select>
+                        </div>
+                         <div class="flex items-end">
+                            <button id="apply-filters" class="w-full bg-sky-700 text-white font-semibold py-2 px-5 rounded-lg shadow-md hover:bg-sky-800 transition-colors duration-300">تطبيق</button>
+                        </div>
+                    </div>
+
+                    <!-- Projects Grid -->
+                    <div id="projects-grid-container" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                        <!-- Project cards will be injected here by JavaScript -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Project Details Page -->
+            <div id="project-details-page" class="hidden">
+                <!-- Content will be injected here by JavaScript -->
+            </div>
+        </main>
+    </div>
+
+    <!-- Modals Container -->
+    <div id="modals-container">
+        <!-- Modals will be injected here by JavaScript -->
+    </div>
+
+    <script>
+    // --- DATA STORE ---
+    const projectsData = [
+        {
+            id: 1,
+            name: 'مشروع الوادي الجديد',
+            investor: 'شركة الوادي للاستثمار',
+            location: 'الفرافرة',
+            center: 'الفرافرة',
+            area: '10,000 فدان',
+            investorStatus: 'منتظم',
+            overallProgress: 65,
+            committeeWithdrawalPending: false,
+            withdrawalInfo: null,
+            landDetails: {
+                location: 'شمال المدينة الصناعية',
+                dealType: 'مزاد علني',
+                receiptDate: '2023-03-01',
+                auctionDate: '2023-02-15',
+                area: '100 فدان'
+            },
+            investorDetails: {
+                type: 'company',
+                fileNumber: 'C-2023-101',
+                companyNationality: 'مصرية',
+                partnersNationality: 'مصرية',
+                activity: 'مقاولات عامة وتوريدات',
+                commercialRegNo: '12345',
+                commercialRegExpiry: '2028-12-31',
+                taxCardNo: '54321-A',
+                taxCardExpiry: '2027-10-15',
+                chairman: { name: 'أحمد محمود', phone: '01001234567', address: '10 شارع النيل, الجيزة' },
+                partners: [{ name: 'محمد خالد', phone: '01112345678' }],
+                financialSummary: {
+                    due: 500000,
+                    collected: 450000,
+                    overdue: 50000,
+                    rentPerFeddan: 2000,
+                    annualRent: 20000000,
+                    deposit: 2000000,
+                    depositPercentage: 10,
+                    remainingDeposit: 2000000
+                }
+            },
+            phases: [
+                { 
+                    id: 1, 
+                    name: 'استصلاح 5000 فدان', 
+                    progress: 90,
+                    history: [
+                        { date: '2025-05-20', oldProgress: 75, newProgress: 90, official: 'م. عمر خالد', attachment: 'phase1_update_may.pdf' }
+                    ]
+                },
+                { id: 2, name: 'زراعة المحاصيل الأساسية', progress: 40, history: [] }
+            ],
+            reports: [
+                { 
+                    id: 1,
+                    title: 'تقرير الربع الثاني 2024',
+                    lead: 'م. أحمد المصري',
+                    date: '2024-06-15',
+                    completionRate: 85,
+                    phaseStatus: 'قيد التنفيذ',
+                    workingWells: 18,
+                    nonWorkingWells: 2,
+                    reclaimedArea: 5000,
+                    cropArea: 3000,
+                    palmArea: 1000,
+                    palmSeedlings: 20000,
+                    emptyArea: 500,
+                    isSuitable: 'نعم',
+                    withdrawalRecommended: false,
+                    notes: 'تم الانتهاء من تسوية الأرض وبدء شبكات الري.',
+                    signer: 'توقيع أحمد المصري',
+                    attachments: [{ name: 'report_q2.pdf' }]
+                }
+            ]
+        },
+        {
+            id: 2,
+            name: 'مشروع توشكى الخير',
+            investor: 'شركة الجنوب الزراعية',
+            location: 'توشكى',
+            center: 'بلاط',
+            area: '25,000 فدان',
+            investorStatus: 'متخلف جزئيا',
+            overallProgress: 35,
+            committeeWithdrawalPending: false,
+            withdrawalInfo: null,
+            landDetails: {
+                location: 'جنوب بحيرة ناصر',
+                dealType: 'مبادرة',
+                receiptDate: '2022-11-20',
+                auctionDate: 'غير متاح',
+                area: '500 فدان'
+            },
+            investorDetails: { type: 'company', financialSummary: {} },
+            phases: [
+                { id: 1, name: 'البنية التحتية والآبار', progress: 70, history: [] },
+                { id: 2, name: 'استصلاح المرحلة الأولى', progress: 15, history: [] }
+            ],
+            reports: []
+        },
+        {
+            id: 3,
+            name: 'مشروع شرق العوينات',
+            investor: 'علي حسن (فرد)',
+            location: 'شرق العوينات',
+            center: 'الداخلة',
+            area: '5,000 فدان',
+            investorStatus: 'متخلف كليا',
+            overallProgress: 10,
+            committeeWithdrawalPending: false,
+            withdrawalInfo: null,
+            landDetails: {
+                location: 'شرق العوينات',
+                dealType: 'أمر مباشر',
+                receiptDate: '2024-01-10',
+                auctionDate: 'غير متاح',
+                area: '250 فدان'
+            },
+            investorDetails: {
+                type: 'individual',
+                nationalId: '28501012100123',
+                phone: '01223456789',
+                email: 'ali.hassan@email.com',
+                whatsapp: '01223456789',
+                address: '5 شارع الجمهورية, الخارجة, الوادي الجديد',
+                financialSummary: {
+                    due: 150000,
+                    collected: 100000,
+                    overdue: 50000,
+                    rentPerFeddan: 1500,
+                    annualRent: 7500000,
+                    deposit: 750000,
+                    depositPercentage: 10,
+                    remainingDeposit: 700000
+                }
+            },
+            phases: [
+                { id: 1, name: 'تسوية الأرض', progress: 10, history: [] }
+            ],
+            reports: []
+        }
+    ];
+
+    // --- DOM ELEMENTS ---
+    const gridPage = document.getElementById('projects-grid-page');
+    const detailsPage = document.getElementById('project-details-page');
+    const gridContainer = document.getElementById('projects-grid-container');
+    const modalsContainer = document.getElementById('modals-container');
+    const applyFiltersBtn = document.getElementById('apply-filters');
+    const sidebarNav = document.getElementById('sidebar-nav');
+
+    // --- STATE MANAGEMENT ---
+    let currentProject = null;
+
+    // --- TEMPLATES ---
+    const createProjectCard = (project) => `
+        <div class="bg-white p-6 rounded-xl shadow hover:shadow-lg hover:-translate-y-1 transition-all duration-300 cursor-pointer ${project.withdrawalInfo ? 'opacity-50' : ''}" onclick="showProjectDetails(${project.id})">
+            <h3 class="text-xl font-bold text-slate-800 mb-2">${project.name} ${project.withdrawalInfo ? '<span class="text-red-500 text-sm">(تم السحب)</span>' : ''}</h3>
+            <p class="text-slate-500 mb-4">${project.investor}</p>
+            <div class="flex justify-between items-center text-sm mb-4">
+                <span class="font-semibold">الحالة:</span>
+                <span class="font-bold px-2 py-1 rounded-full ${
+                    project.investorStatus === 'منتظم' ? 'bg-green-100 text-green-800' :
+                    project.investorStatus === 'متخلف جزئيا' ? 'bg-yellow-100 text-yellow-800' :
+                    'bg-red-100 text-red-800'
+                }">${project.investorStatus}</span>
+            </div>
+            <div>
+                <div class="flex justify-between mb-1">
+                    <span class="text-base font-medium text-slate-700">التنفيذ الإجمالي</span>
+                    <span class="text-sm font-medium text-sky-700">${project.overallProgress}%</span>
+                </div>
+                <div class="w-full bg-slate-200 rounded-full h-2.5">
+                    <div class="bg-sky-600 h-2.5 rounded-full" style="width: ${project.overallProgress}%"></div>
+                </div>
+            </div>
+        </div>
+    `;
+
+    const createProjectDetailsPage = (project) => {
+        const phasesHTML = project.phases.map(phase => `
+            <div class="p-4 border rounded-lg">
+                <div class="flex justify-between items-center">
+                    <p class="font-semibold text-slate-600">${phase.name}</p>
+                    <div class="flex items-center gap-2">
+                        <button class="text-slate-500 hover:text-sky-700 flex items-center gap-2 text-sm" title="سجل التعديلات" onclick="openPhaseHistoryModal(${project.id}, ${phase.id})">
+                             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 4v6h6"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+                             <span>سجل تعديلات المرحلة</span>
+                        </button>
+                        <button class="text-slate-500 hover:text-sky-700 p-1" title="تعديل المرحلة" onclick="openEditPhaseModal(${project.id}, ${phase.id})">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="flex items-center mt-2">
+                    <div class="w-full bg-slate-200 rounded-full h-2.5"><div class="bg-teal-500 h-2.5 rounded-full" style="width: ${phase.progress}%"></div></div>
+                    <span class="text-sm font-medium text-slate-500 mr-3">${phase.progress}%</span>
+                </div>
+            </div>`).join('');
+
+        const reportsHTML = project.reports.map(report => `
+            <div class="py-4"><div class="flex justify-between items-center">
+                    <div>
+                        <p class="font-bold text-slate-700">${report.title}</p>
+                        <p class="text-sm text-slate-500">تاريخ اللجنة: ${report.date} - المسؤول: ${report.lead}</p>
+                    </div>
+                    <div class="text-left">
+                        <p class="font-semibold text-green-600">نسبة التنفيذ: ${report.completionRate}%</p>
+                        <a href="#" class="text-sm text-sky-700 hover:underline" onclick="event.preventDefault(); openViewReportModal(${project.id}, ${report.id})">عرض التفاصيل</a>
+                    </div>
+            </div></div>`).join('') || '<p class="text-slate-500 text-center py-4">لا توجد تقارير بعد.</p>';
+        
+        const investorStatusClass = project.investorStatus === 'منتظم' ? 'bg-green-100 text-green-800' : project.investorStatus === 'متخلف جزئيا' ? 'bg-yellow-100 text-yellow-800' : 'bg-red-100 text-red-800';
+
+        const withdrawalBanner = project.withdrawalInfo ? `
+            <div class="p-4 mb-6 text-center bg-red-100 border-r-4 border-red-500 text-red-700 rounded-lg shadow">
+                <h4 class="font-bold text-lg">تم سحب الأرض</h4>
+                <p class="text-sm">بتاريخ: ${project.withdrawalInfo.date} - سبب السحب: ${project.withdrawalInfo.reason}</p>
+                <p class="text-sm">نوع القرار: ${project.withdrawalInfo.type === 'committee' ? 'توصية لجنة' : 'قرار محافظ'}</p>
+            </div>` : '';
+        
+        const actionButtons = !project.withdrawalInfo ? `
+            <div class="flex gap-4">
+                ${project.committeeWithdrawalPending ? `<button onclick="openCommitteeWithdrawalModal(${project.id})" class="bg-red-600 text-white font-semibold py-2 px-5 rounded-lg shadow-md hover:bg-red-700">قرار اللجنة (سحب الأرض)</button>` : ''}
+                <button onclick="openGovernorWithdrawalModal(${project.id})" class="bg-red-800 text-white font-semibold py-2 px-5 rounded-lg shadow-md hover:bg-red-900">سحب الأرض (قرار محافظ)</button>
+                <button onclick="openAddPhaseModal(${project.id})" class="bg-yellow-400 text-yellow-900 font-semibold py-2 px-5 rounded-lg shadow-md hover:bg-yellow-500">إضافة مرحلة</button>
+                <button onclick="openAddReportModal(${project.id})" class="bg-sky-700 text-white font-semibold py-2 px-5 rounded-lg shadow-md hover:bg-sky-800">إضافة تقرير متابعة</button>
+            </div>` : '';
+
+        return `
+            <div class="container mx-auto p-8">
+                ${withdrawalBanner}
+                <div class="flex justify-between items-center mb-8">
+                    <h2 class="text-3xl font-bold text-slate-800">تفاصيل ${project.name}</h2>
+                    ${actionButtons}
+                </div>
+
+                <!-- Details Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6 mb-8">
+                    <div class="bg-white p-5 rounded-xl shadow">
+                        <h3 class="text-sm font-semibold text-slate-500 mb-2">اسم المستثمر</h3>
+                        <div class="flex items-center justify-between">
+                            <p class="text-lg font-bold text-slate-800">${project.investor}</p>
+                            <button onclick="openInvestorDetailsModal(${project.id})" class="text-xs bg-slate-200 text-slate-700 font-semibold py-1 px-3 rounded-full hover:bg-slate-300">تفاصيل</button>
+                        </div>
+                    </div>
+                    <div class="bg-white p-5 rounded-xl shadow">
+                        <h3 class="text-sm font-semibold text-slate-500 mb-2">موقع الارض</h3>
+                        <div class="flex items-center justify-between">
+                            <p class="text-lg font-bold text-slate-800">${project.location}</p>
+                            <button onclick="openLandDetailsModal(${project.id})" class="text-xs bg-slate-200 text-slate-700 font-semibold py-1 px-3 rounded-full hover:bg-slate-300">تفاصيل</button>
+                        </div>
+                    </div>
+                    <div class="bg-white p-5 rounded-xl shadow"><h3 class="text-sm font-semibold text-slate-500 mb-2">المركز التابع</h3><p class="text-lg font-bold text-slate-800">${project.center}</p></div>
+                    <div class="bg-white p-5 rounded-xl shadow">
+                        <h3 class="text-sm font-semibold text-slate-500 mb-2">حالة المستثمر</h3>
+                        <div class="flex items-center justify-between">
+                            <p class="text-lg font-bold px-3 py-1 rounded-full inline-block ${investorStatusClass}">${project.investorStatus}</p>
+                            <button onclick="openFinancialSummaryModal(${project.id})" class="text-xs bg-sky-100 text-sky-800 font-semibold py-1 px-3 rounded-full hover:bg-sky-200">الملخص المالي</button>
+                        </div>
+                    </div>
+                    <div class="bg-white p-5 rounded-xl shadow"><h3 class="text-sm font-semibold text-slate-500 mb-2">المساحة الإجمالية</h3><p class="text-lg font-bold text-slate-800">${project.area}</p></div>
+                </div>
+
+                <!-- Progress & Phases -->
+                <div class="bg-white p-6 rounded-xl shadow mb-8"><h3 class="text-xl font-bold text-slate-800 mb-4">مراحل المشروع</h3><div class="space-y-4">${phasesHTML}</div></div>
+                <!-- Reports Section -->
+                <div class="bg-white p-6 rounded-xl shadow"><h3 class="text-xl font-bold text-slate-800 mb-4">تقارير لجنة المتابعة</h3><div class="divide-y divide-slate-200">${reportsHTML}</div></div>
+            </div>
+        `;
+    };
+    
+    const createModal = (id, title, content, footer) => `
+        <div id="${id}" class="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center p-4 z-50">
+            <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col">
+                <div class="p-6 border-b sticky top-0 bg-white z-10 flex justify-between items-center">
+                    <h3 class="text-2xl font-bold text-slate-800">${title}</h3>
+                    <button onclick="closeModal('${id}')" class="text-slate-400 hover:text-slate-600"><svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg></button>
+                </div>
+                <div class="overflow-y-auto p-8">${content}</div>
+                <div class="p-6 border-t bg-slate-50 sticky bottom-0 z-10">${footer}</div>
+            </div>
+        </div>
+    `;
+
+    // --- RENDER FUNCTIONS ---
+    const renderProjectsGrid = (projects = projectsData) => {
+        gridContainer.innerHTML = projects.length ? projects.map(createProjectCard).join('') : `<p class="text-slate-500 text-center col-span-full">لا توجد مشاريع تطابق معايير البحث.</p>`;
+    };
+
+    const renderSidebar = () => {
+        sidebarNav.innerHTML = `
+            <a href="#" id="sidebar-link-grid" class="sidebar-link block p-3 rounded-lg text-slate-600 hover:bg-slate-100 transition-colors duration-200" onclick="event.preventDefault(); showProjectsGrid()">
+                قائمة المشروعات
+            </a>
+        `;
+    };
+
+    // --- NAVIGATION ---
+    const showProjectsGrid = () => {
+        gridPage.classList.remove('hidden');
+        detailsPage.classList.add('hidden');
+        detailsPage.innerHTML = '';
+        currentProject = null;
+        // Make the grid link active
+        document.querySelectorAll('.sidebar-link').forEach(link => link.classList.remove('active'));
+        const gridLink = document.getElementById('sidebar-link-grid');
+        if (gridLink) gridLink.classList.add('active');
+        renderProjectsGrid();
+    };
+
+    const showProjectDetails = (projectId) => {
+        currentProject = projectsData.find(p => p.id === projectId);
+        if (currentProject) {
+            gridPage.classList.add('hidden');
+            detailsPage.innerHTML = createProjectDetailsPage(currentProject);
+            detailsPage.classList.remove('hidden');
+            
+            // De-select any active link in sidebar
+            document.querySelectorAll('.sidebar-link').forEach(link => link.classList.remove('active'));
+
+            window.scrollTo(0, 0);
+        }
+    };
+    
+    // --- MODAL CONTROLS ---
+    const closeModal = (modalId) => { document.getElementById(modalId)?.remove(); };
+    
+    const openFinancialSummaryModal = (projectId) => {
+        const project = projectsData.find(p => p.id === projectId);
+        if (!project || !project.investorDetails?.financialSummary) {
+            alert('لا توجد بيانات مالية لهذا المستثمر.');
+            return;
+        }
+        const summary = project.investorDetails.financialSummary;
+
+        const content = `
+            <div class="space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="p-4 bg-slate-50 rounded-lg">
+                        <p class="text-sm text-slate-500">المبلغ المستحق</p>
+                        <p class="font-bold text-xl text-blue-600">${summary.due?.toLocaleString() || '0'} جنيه</p>
+                    </div>
+                    <div class="p-4 bg-slate-50 rounded-lg">
+                        <p class="text-sm text-slate-500">المبلغ المحصل</p>
+                        <p class="font-bold text-xl text-green-600">${summary.collected?.toLocaleString() || '0'} جنيه</p>
+                    </div>
+                </div>
+                <div class="p-4 bg-red-50 border border-red-200 rounded-lg">
+                    <p class="text-sm text-red-500">المبلغ المتأخر</p>
+                    <p class="font-bold text-xl text-red-600">${summary.overdue?.toLocaleString() || '0'} جنيه</p>
+                </div>
+                <hr/>
+                <div class="grid grid-cols-2 gap-4 text-sm">
+                    <p><strong>القيمة الايجارية للفدان:</strong> ${summary.rentPerFeddan?.toLocaleString() || 'N/A'} جنيه</p>
+                    <p><strong>القيمة الايجارية بالعام:</strong> ${summary.annualRent?.toLocaleString() || 'N/A'} جنيه</p>
+                    <p><strong>التأمين:</strong> ${summary.deposit?.toLocaleString() || 'N/A'} جنيه</p>
+                    <p><strong>نسبة التأمين:</strong> ${summary.depositPercentage || 'N/A'}%</p>
+                    <p class="col-span-2 pt-2 border-t mt-2"><strong>الباقي من التأمين:</strong> <span class="font-bold">${summary.remainingDeposit?.toLocaleString() || 'N/A'} جنيه</span></p>
+                </div>
+            </div>`;
+        const footer = `<div class="flex justify-end"><button onclick="closeModal('financial-summary-modal')" class="bg-white text-slate-700 font-semibold py-2 px-6 rounded-lg border border-slate-300 hover:bg-slate-50">إغلاق</button></div>`;
+        modalsContainer.innerHTML = createModal('financial-summary-modal', `الملخص المالي لـ: ${project.investor}`, content, footer);
+    };
+
+    const openLandDetailsModal = (projectId) => {
+        const project = projectsData.find(p => p.id === projectId);
+        if (!project || !project.landDetails) return;
+        const details = project.landDetails;
+
+        const content = `<div class="space-y-4"><div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 text-sm"><p><strong>الموقع:</strong> ${details.location || 'غير متوفر'}</p><p><strong>آلية التعامل:</strong> ${details.dealType || 'غير متوفر'}</p><p><strong>تاريخ استلام الأرض:</strong> ${details.receiptDate || 'غير متوفر'}</p><p><strong>تاريخ جلسة المزاد:</strong> ${details.auctionDate || 'غير متوفر'}</p><p><strong>مساحة الأرض:</strong> ${details.area || 'غير متوفر'}</p></div></div>`;
+        const footer = `<div class="flex justify-end"><button onclick="closeModal('land-details-modal')" class="bg-white text-slate-700 font-semibold py-2 px-6 rounded-lg border border-slate-300 hover:bg-slate-50">إغلاق</button></div>`;
+        modalsContainer.innerHTML = createModal('land-details-modal', `تفاصيل أرض المشروع`, content, footer);
+    };
+
+    const openInvestorDetailsModal = (projectId) => {
+        const project = projectsData.find(p => p.id === projectId);
+        if (!project || !project.investorDetails) return;
+        const details = project.investorDetails;
+        let content = '';
+
+        if (details.type === 'individual') {
+            content = `<div class="p-4 border rounded-lg"><h4 class="font-bold text-lg mb-3 text-sky-800">بيانات الفرد</h4><div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm"><p><strong>الرقم القومي:</strong> ${details.nationalId || 'غير متوفر'}</p><p><strong>تليفون:</strong> ${details.phone || 'غير متوفر'}</p><p><strong>بريد الكتروني:</strong> ${details.email || 'غير متوفر'}</p><p><strong>رقم واتس:</strong> ${details.whatsapp || 'غير متوفر'}</p><p class="col-span-2"><strong>عنوان شخصي للمراسلة:</strong> ${details.address || 'غير متوفر'}</p></div></div>`;
+        } else if (details.type === 'company') {
+            content = `<div class="space-y-6"><div class="p-4 border rounded-lg"><h4 class="font-bold text-lg mb-3 text-sky-800">بيانات الشركة</h4><div class="grid grid-cols-2 gap-4 text-sm"><p><strong>رقم الملف:</strong> ${details.fileNumber || 'غير متوفر'}</p><p><strong>جنسية الشركة:</strong> ${details.companyNationality || 'غير متوفر'}</p><p><strong>جنسية الشركاء:</strong> ${details.partnersNationality || 'غير متوفر'}</p><p><strong>نشاط الشركة:</strong> ${details.activity || 'غير متوفر'}</p></div></div><div class="p-4 border rounded-lg"><h4 class="font-bold text-lg mb-3 text-sky-800">البيانات القانونية</h4><div class="grid grid-cols-2 gap-4 text-sm"><p><strong>رقم السجل التجاري:</strong> ${details.commercialRegNo || 'غير متوفر'}</p><p><strong>صلاحية السجل:</strong> ${details.commercialRegExpiry || 'غير متوفر'}</p><p><strong>رقم البطاقة الضريبية:</strong> ${details.taxCardNo || 'غير متوفر'}</p><p><strong>صلاحية البطاقة:</strong> ${details.taxCardExpiry || 'غير متوفر'}</p></div></div><div class="p-4 border rounded-lg"><h4 class="font-bold text-lg mb-3 text-sky-800">رئيس مجلس الإدارة</h4><div class="grid grid-cols-2 gap-4 text-sm"><p><strong>الاسم:</strong> ${details.chairman?.name || 'غير متوفر'}</p><p><strong>الهاتف:</strong> ${details.chairman?.phone || 'غير متوفر'}</p><p class="col-span-2"><strong>العنوان:</strong> ${details.chairman?.address || 'غير متوفر'}</p></div></div>${details.partners?.map((partner, index) => `<div class="p-4 border rounded-lg"><h4 class="font-bold text-lg mb-3 text-sky-800">الشريك (${index + 1})</h4><div class="grid grid-cols-2 gap-4 text-sm"><p><strong>اسم الشريك:</strong> ${partner.name || 'غير متوفر'}</p><p><strong>هاتف الشريك:</strong> ${partner.phone || 'غير متوفر'}</p></div></div>`).join('') || ''}</div>`;
+        }
+
+        const footer = `<div class="flex justify-end"><button onclick="closeModal('investor-details-modal')" class="bg-white text-slate-700 font-semibold py-2 px-6 rounded-lg border border-slate-300 hover:bg-slate-50">إغلاق</button></div>`;
+        modalsContainer.innerHTML = createModal('investor-details-modal', `تفاصيل المستثمر: ${project.investor}`, content, footer);
+    };
+
+    const openAddReportModal = (projectId) => {
+        const content = `
+            <form id="add-report-form" class="p-8 grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+                <div><label class="block text-sm font-medium text-slate-700 mb-1">مسؤول لجنة المتابعة</label><input name="lead" type="text" required class="w-full border-slate-300 rounded-lg"></div>
+                <div><label class="block text-sm font-medium text-slate-700 mb-1">تاريخ لجنة المتابعة</label><input name="date" type="date" required class="w-full border-slate-300 rounded-lg"></div>
+                <div><label class="block text-sm font-medium text-slate-700 mb-1">عدد الآبار التي تعمل</label><input name="workingWells" type="number" class="w-full border-slate-300 rounded-lg"></div>
+                <div><label class="block text-sm font-medium text-slate-700 mb-1">عدد الآبار التي لا تعمل</label><input name="nonWorkingWells" type="number" class="w-full border-slate-300 rounded-lg"></div>
+                <div><label class="block text-sm font-medium text-slate-700 mb-1">المساحة المستصلحة (فدان)</label><input name="reclaimedArea" type="number" class="w-full border-slate-300 rounded-lg"></div>
+                <div><label class="block text-sm font-medium text-slate-700 mb-1">المساحة المزروعة نخيلاً (فدان)</label><input name="palmArea" type="number" class="w-full border-slate-300 rounded-lg"></div>
+                <div><label class="block text-sm font-medium text-slate-700 mb-1">عدد فسائل النخيل</label><input name="palmSeedlings" type="number" class="w-full border-slate-300 rounded-lg"></div>
+                <div><label class="block text-sm font-medium text-slate-700 mb-1">المساحة المزروعة محاصيل (فدان)</label><input name="cropArea" type="number" class="w-full border-slate-300 rounded-lg"></div>
+                <div><label class="block text-sm font-medium text-slate-700 mb-1">المساحة الفارغة (فدان)</label><input name="emptyArea" type="number" class="w-full border-slate-300 rounded-lg"></div>
+                <div><label class="block text-sm font-medium text-slate-700 mb-1">نسبة التنفيذ (%)</label><input name="completionRate" type="number" required class="w-full border-slate-300 rounded-lg"></div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">ملائم بالزراعة المحددة</label>
+                    <select name="isSuitable" id="isSuitableSelect" class="w-full border-slate-300 rounded-lg"><option value="نعم">نعم</option><option value="لا">لا</option></select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">حالة المرحلة</label>
+                    <select name="phaseStatus" class="w-full border-slate-300 rounded-lg"><option>قيد التنفيذ</option><option>مكتملة</option><option>متوقفة</option></select>
+                </div>
+                <div id="withdrawal-recommendation-container" class="md:col-span-2 p-4 border-l-4 border-red-400 bg-red-50 hidden">
+                    <label class="flex items-center gap-3">
+                        <input type="checkbox" name="withdrawalRecommended" class="h-5 w-5 rounded border-gray-300 text-red-600 focus:ring-red-500">
+                        <span class="font-semibold text-red-800">توصية بسحب الأرض</span>
+                    </label>
+                </div>
+                <div class="md:col-span-2"><label class="block text-sm font-medium text-slate-700 mb-1">موقّع لجنة المتابعة</label><input name="signer" type="text" required class="w-full border-slate-300 rounded-lg"></div>
+                <div class="md:col-span-2"><label class="block text-sm font-medium text-slate-700 mb-1">الملاحظات</label><textarea name="notes" rows="3" class="w-full border-slate-300 rounded-lg"></textarea></div>
+                <div class="md:col-span-2"><label class="block text-sm font-medium text-slate-700 mb-1">مرفقات</label><input name="attachments" type="file" multiple class="w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-sky-50 file:text-sky-700 hover:file:bg-sky-100"></div>
+            </form>
+        `;
+        const footer = `<div class="flex justify-end gap-4"><button type="button" onclick="closeModal('add-report-modal')" class="bg-white text-slate-700 font-semibold py-2 px-6 rounded-lg border">إلغاء</button><button type="button" onclick="saveReport(${projectId})" class="bg-sky-700 text-white font-semibold py-2 px-6 rounded-lg shadow-md">حفظ التقرير</button></div>`;
+        modalsContainer.innerHTML = createModal('add-report-modal', 'إضافة تقرير متابعة جديد', `<div class="p-0">${content}</div>`, footer);
+        
+        // Add event listener for the suitability select
+        document.getElementById('isSuitableSelect').addEventListener('change', (e) => {
+            const container = document.getElementById('withdrawal-recommendation-container');
+            if (e.target.value === 'لا') {
+                container.classList.remove('hidden');
+            } else {
+                container.classList.add('hidden');
+            }
+        });
+    };
+    
+    const openViewReportModal = (projectId, reportId) => {
+        const project = projectsData.find(p => p.id === projectId);
+        const report = project.reports.find(r => r.id === reportId);
+        if (!report) return;
+
+        const content = `
+            <div class="space-y-6">
+                ${report.withdrawalRecommended ? '<div class="p-2 text-center bg-red-100 text-red-700 font-bold rounded-md">هذا التقرير يتضمن توصية بسحب الأرض</div>' : ''}
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+                    <p><strong>مسؤول اللجنة:</strong> ${report.lead}</p>
+                    <p><strong>تاريخ اللجنة:</strong> ${report.date}</p>
+                    <p><strong>نسبة التنفيذ:</strong><span class="font-bold text-green-600"> ${report.completionRate}%</span></p>
+                    <p><strong>حالة المرحلة:</strong> ${report.phaseStatus}</p>
+                    <p><strong>الآبار العاملة:</strong> ${report.workingWells || 'N/A'}</p>
+                    <p><strong>الآبار المتوقفة:</strong> ${report.nonWorkingWells || 'N/A'}</p>
+                    <p><strong>المساحة المستصلحة:</strong> ${report.reclaimedArea || 'N/A'} فدان</p>
+                    <p><strong>المساحة المزروعة محاصيل:</strong> ${report.cropArea || 'N/A'} فدان</p>
+                    <p><strong>المساحة المزروعة نخيل:</strong> ${report.palmArea || 'N/A'} فدان</p>
+                    <p><strong>عدد فسائل النخيل:</strong> ${report.palmSeedlings || 'N/A'}</p>
+                    <p><strong>المساحة الفارغة:</strong> ${report.emptyArea || 'N/A'} فدان</p>
+                    <p><strong>ملائم للزراعة:</strong> ${report.isSuitable}</p>
+                </div>
+                <div><strong>الملاحظات:</strong><p class="p-2 bg-slate-50 rounded-md mt-1 text-sm">${report.notes}</p></div>
+                <div><strong>المرفقات:</strong><p class="text-sm">${(report.attachments && Array.isArray(report.attachments)) ? report.attachments.map(f => f.name).join(', ') : 'لا يوجد'}</p></div>
+                <p class="pt-4 border-t"><strong>الموقّع:</strong> ${report.signer}</p>
+            </div>
+        `;
+        const footer = `<div class="flex justify-end"><button onclick="closeModal('view-report-modal')" class="bg-white text-slate-700 font-semibold py-2 px-6 rounded-lg border">إغلاق</button></div>`;
+        modalsContainer.innerHTML = createModal('view-report-modal', `تفاصيل ${report.title}`, content, footer);
+    };
+
+    const openAddPhaseModal = (projectId) => {
+        const content = `<form id="add-phase-form" class="p-8"><label class="block text-sm font-medium text-slate-700 mb-1">اسم المرحلة الجديدة</label><input name="name" type="text" required class="w-full border-slate-300 rounded-lg"></form>`;
+        const footer = `<div class="flex justify-end gap-4"><button type="button" onclick="closeModal('add-phase-modal')" class="bg-white text-slate-700 font-semibold py-2 px-6 rounded-lg border">إلغاء</button><button type="button" onclick="savePhase(${projectId})" class="bg-sky-700 text-white font-semibold py-2 px-6 rounded-lg">حفظ المرحلة</button></div>`;
+        modalsContainer.innerHTML = createModal('add-phase-modal', 'إضافة مرحلة جديدة للمشروع', `<div class="p-0">${content}</div>`, footer);
+    };
+    
+    const openEditPhaseModal = (projectId, phaseId) => {
+        const project = projectsData.find(p => p.id === projectId);
+        const phase = project.phases.find(ph => ph.id === phaseId);
+        if (!phase) return;
+
+        const content = `<form id="edit-phase-form" class="p-8 space-y-4"><div><label class="block text-sm font-medium text-slate-700 mb-1">نسبة التنفيذ الجديدة (%)</label><input name="progress" type="number" value="${phase.progress}" required class="w-full border-slate-300 rounded-lg"></div><div><label class="block text-sm font-medium text-slate-700 mb-1">المسؤول من الصندوق</label><input name="official" type="text" required class="w-full border-slate-300 rounded-lg"></div><div><label class="block text-sm font-medium text-slate-700 mb-1">مرفق إثبات التنفيذ</label><input name="attachment" type="file" required class="w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-sky-50 file:text-sky-700 hover:file:bg-sky-100"></div></form>`;
+        const footer = `<div class="flex justify-end gap-4"><button type="button" onclick="closeModal('edit-phase-modal')" class="bg-white text-slate-700 font-semibold py-2 px-6 rounded-lg border">إلغاء</button><button type="button" onclick="updatePhase(${projectId}, ${phaseId})" class="bg-sky-700 text-white font-semibold py-2 px-6 rounded-lg">تحديث النسبة</button></div>`;
+        modalsContainer.innerHTML = createModal('edit-phase-modal', `تعديل مرحلة: ${phase.name}`, `<div class="p-0">${content}</div>`, footer);
+    };
+
+    const openPhaseHistoryModal = (projectId, phaseId) => {
+        const project = projectsData.find(p => p.id === projectId);
+        const phase = project.phases.find(ph => ph.id === phaseId);
+        if (!phase) return;
+
+        let historyContent;
+        if (phase.history && phase.history.length > 0) {
+            historyContent = `<div class="w-full"><table class="w-full text-sm text-left text-slate-500"><thead class="text-xs text-slate-700 uppercase bg-slate-100"><tr><th scope="col" class="px-6 py-3">التاريخ</th><th scope="col" class="px-6 py-3">النسبة السابقة</th><th scope="col" class="px-6 py-3">النسبة الجديدة</th><th scope="col" class="px-6 py-3">المسؤول</th><th scope="col" class="px-6 py-3">المرفق</th></tr></thead><tbody>${phase.history.map(entry => `<tr class="bg-white border-b"><td class="px-6 py-4">${entry.date}</td><td class="px-6 py-4">${entry.oldProgress}%</td><td class="px-6 py-4 font-bold text-green-600">${entry.newProgress}%</td><td class="px-6 py-4">${entry.official}</td><td class="px-6 py-4">${entry.attachment}</td></tr>`).join('')}</tbody></table></div>`;
+        } else {
+            historyContent = '<p class="text-center text-slate-500 py-8">لا يوجد سجل تعديلات لهذه المرحلة.</p>';
+        }
+
+        const footer = `<div class="flex justify-end"><button onclick="closeModal('phase-history-modal')" class="bg-white text-slate-700 font-semibold py-2 px-6 rounded-lg border">إغلاق</button></div>`;
+        modalsContainer.innerHTML = createModal('phase-history-modal', `سجل تعديلات مرحلة: ${phase.name}`, historyContent, footer);
+    };
+
+    const openCommitteeWithdrawalModal = (projectId) => {
+        const project = projectsData.find(p => p.id === projectId);
+        const lastReportWithRecommendation = project.reports.slice().reverse().find(r => r.withdrawalRecommended);
+        const reason = lastReportWithRecommendation ? lastReportWithRecommendation.notes : 'غير محدد';
+
+        const content = `<form id="committee-withdrawal-form" class="p-8 space-y-4">
+            <div><label class="block text-sm font-medium text-slate-700 mb-1">تاريخ السحب</label><input name="date" type="date" value="${new Date().toISOString().split('T')[0]}" required class="w-full border-slate-300 rounded-lg"></div>
+            <div><label class="block text-sm font-medium text-slate-700 mb-1">سبب السحب (بناءً على تقرير اللجنة)</label><textarea name="reason" rows="3" class="w-full border-slate-300 rounded-lg bg-slate-50" readonly>${reason}</textarea></div>
+            <div><label class="block text-sm font-medium text-slate-700 mb-1">تأشيرة المحافظ</label><textarea name="endorsement" rows="3" required class="w-full border-slate-300 rounded-lg"></textarea></div>
+        </form>`;
+        const footer = `<div class="flex justify-end gap-4"><button type="button" onclick="closeModal('committee-withdrawal-modal')" class="bg-white text-slate-700 font-semibold py-2 px-6 rounded-lg border">إلغاء</button><button type="button" onclick="confirmWithdrawal(${projectId}, 'committee')" class="bg-red-600 text-white font-semibold py-2 px-6 rounded-lg">تأكيد السحب</button></div>`;
+        modalsContainer.innerHTML = createModal('committee-withdrawal-modal', 'تسجيل قرار سحب بناءً على توصية اللجنة', `<div class="p-0">${content}</div>`, footer);
+    };
+
+    const openGovernorWithdrawalModal = (projectId) => {
+        const content = `<form id="governor-withdrawal-form" class="p-8 space-y-4">
+            <div><label class="block text-sm font-medium text-slate-700 mb-1">تاريخ السحب</label><input name="date" type="date" value="${new Date().toISOString().split('T')[0]}" required class="w-full border-slate-300 rounded-lg"></div>
+            <div><label class="block text-sm font-medium text-slate-700 mb-1">سبب السحب (قرار محافظ)</label><textarea name="reason" rows="3" required class="w-full border-slate-300 rounded-lg" placeholder="مثال: عدم سداد المستحقات المالية"></textarea></div>
+        </form>`;
+        const footer = `<div class="flex justify-end gap-4"><button type="button" onclick="closeModal('governor-withdrawal-modal')" class="bg-white text-slate-700 font-semibold py-2 px-6 rounded-lg border">إلغاء</button><button type="button" onclick="confirmWithdrawal(${projectId}, 'governor')" class="bg-red-800 text-white font-semibold py-2 px-6 rounded-lg">تأكيد السحب</button></div>`;
+        modalsContainer.innerHTML = createModal('governor-withdrawal-modal', 'تسجيل قرار سحب مباشر من المحافظ', `<div class="p-0">${content}</div>`, footer);
+    };
+
+    // --- DATA MANIPULATION ---
+    const saveReport = (projectId) => {
+        const form = document.getElementById('add-report-form');
+        const formData = new FormData(form);
+        const project = projectsData.find(p => p.id === projectId);
+        if (project && form.checkValidity()) {
+            const newReport = {};
+            for (const [key, value] of formData.entries()) {
+                if (key !== 'attachments') newReport[key] = value;
+            }
+            newReport.withdrawalRecommended = formData.has('withdrawalRecommended');
+            
+            const attachmentFiles = formData.getAll('attachments');
+            newReport.attachments = Array.from(attachmentFiles).filter(file => file.name).map(file => ({ name: file.name }));
+            newReport.id = Date.now();
+            newReport.title = `تقرير ${newReport.date}`;
+            
+            project.reports.push(newReport);
+            if(newReport.withdrawalRecommended) {
+                project.committeeWithdrawalPending = true;
+            }
+
+            showProjectDetails(projectId);
+            closeModal('add-report-modal');
+        } else {
+            alert('يرجى ملء جميع الحقول المطلوبة.');
+        }
+    };
+
+    const savePhase = (projectId) => {
+        const form = document.getElementById('add-phase-form');
+        const formData = new FormData(form);
+        const project = projectsData.find(p => p.id === projectId);
+        const phaseName = formData.get('name');
+        if (project && phaseName) {
+            project.phases.push({ id: Date.now(), name: phaseName, progress: 0, history: [] });
+            showProjectDetails(projectId);
+            closeModal('add-phase-modal');
+        }
+    };
+    
+    const updatePhase = (projectId, phaseId) => {
+        const form = document.getElementById('edit-phase-form');
+        const formData = new FormData(form);
+        const project = projectsData.find(p => p.id === projectId);
+        const phase = project.phases.find(ph => ph.id === phaseId);
+        
+        if (project && phase && form.checkValidity()) {
+            const newProgress = formData.get('progress');
+            const official = formData.get('official');
+            const attachmentFile = formData.get('attachment');
+            const historyEntry = { date: new Date().toISOString().split('T')[0], oldProgress: phase.progress, newProgress: newProgress, official: official, attachment: attachmentFile.name };
+            if (!phase.history) phase.history = [];
+            phase.history.push(historyEntry);
+            phase.progress = newProgress;
+            showProjectDetails(projectId);
+            closeModal('edit-phase-modal');
+        } else {
+             alert('يرجى ملء جميع الحقول المطلوبة.');
+        }
+    };
+
+    const confirmWithdrawal = (projectId, type) => {
+        const project = projectsData.find(p => p.id === projectId);
+        let formId, modalId;
+
+        if (type === 'committee') {
+            formId = 'committee-withdrawal-form';
+            modalId = 'committee-withdrawal-modal';
+        } else {
+            formId = 'governor-withdrawal-form';
+            modalId = 'governor-withdrawal-modal';
+        }
+
+        const form = document.getElementById(formId);
+        if (project && form.checkValidity()) {
+            const formData = new FormData(form);
+            project.withdrawalInfo = {
+                type: type,
+                date: formData.get('date'),
+                reason: formData.get('reason'),
+                governorEndorsement: formData.get('endorsement') || 'N/A'
+            };
+            project.committeeWithdrawalPending = false; // The decision is made, so pending is false.
+            showProjectDetails(projectId);
+            closeModal(modalId);
+        } else {
+            alert('يرجى ملء جميع الحقول المطلوبة.');
+        }
+    };
+
+    // --- FILTERING ---
+    const filterProjects = () => {
+        const center = document.getElementById('filter-center').value;
+        const status = document.getElementById('filter-status').value;
+        const progressRange = document.getElementById('filter-progress').value;
+
+        let filtered = projectsData.filter(p => {
+            const centerMatch = center === 'all' || p.center === center;
+            const statusMatch = status === 'all' || p.investorStatus === status;
+            let progressMatch = progressRange === 'all' || (p.overallProgress >= progressRange.split('-')[0] && p.overallProgress <= progressRange.split('-')[1]);
+            return centerMatch && statusMatch && progressMatch;
+        });
+        renderProjectsGrid(filtered);
+    };
+
+    // --- INITIALIZATION ---
+    document.addEventListener('DOMContentLoaded', () => {
+        renderSidebar();
+        showProjectsGrid();
+        applyFiltersBtn.addEventListener('click', filterProjects);
+    });
+
+    </script>
+</body>
+</html>
